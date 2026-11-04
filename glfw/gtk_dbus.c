@@ -175,6 +175,7 @@ glfwDBusUserNotify(const GLFWDBUSNotificationData *n, GLFWDBusnotificationcreate
     g_variant_builder_add(&hints, "{sv}", "urgency", g_variant_new_byte(n->urgency));
     if (n->category && n->category[0]) g_variant_builder_add(&hints, "{sv}", "category", g_variant_new_string(n->category));
     if (n->muted) g_variant_builder_add(&hints, "{sv}", "suppress-sound", g_variant_new_boolean(TRUE));
+    if (n->desktop_entry && n->desktop_entry[0]) g_variant_builder_add(&hints, "{sv}", "desktop-entry", g_variant_new_string(n->desktop_entry));
 #define S(x) ((x) ? (x) : "")
     GVariant *params = g_variant_new(
         "(susssasa{sv}i)", S(n->app_name), n->replaces, S(n->icon), S(n->summary), S(n->body), &actions, &hints, n->timeout);
