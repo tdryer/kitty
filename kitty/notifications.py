@@ -12,7 +12,16 @@ from itertools import count
 from typing import Any, NamedTuple, Set
 from weakref import ReferenceType, ref
 
-from .constants import cache_dir, config_dir, is_macos, logo_png_file, standard_icon_names, standard_sound_names, supports_window_occlusion
+from .constants import (
+    cache_dir,
+    config_dir,
+    config_dir_files_ignored,
+    is_macos,
+    logo_png_file,
+    standard_icon_names,
+    standard_sound_names,
+    supports_window_occlusion,
+)
 from .fast_data_types import (
     ESC_OSC,
     StreamingBase64Decoder,
@@ -798,7 +807,7 @@ class FreeDesktopIntegration(DesktopIntegration):
 
     def notify(self, nc: NotificationCommand, existing_desktop_notification_id: int | None) -> int:
         from .fast_data_types import dbus_send_notification
-        from .xdg import icon_exists, icon_for_appname
+        from .xdg import icon_exists, icon_for_appname, kitty_desktop_entry
 
         app_icon = ''
         if nc.icon_names:
@@ -841,6 +850,10 @@ class FreeDesktopIntegration(DesktopIntegration):
             replaces=replaces_dbus_id,
             category=(nc.notification_types or ('',))[0],
             muted=nc.sound_name == 'silent' or nc.sound_name != 'system',
+            # Only claim the notification for kitty's desktop file when it
+            # does not come from some other named application, as notification
+            # servers prefer desktop-entry over app_name for grouping.
+            desktop_entry=kitty_desktop_entry() if nc.application_name in ('', 'kitty') else '',
         )
         if debug_desktop_integration:
             log_error(f'Requested creation of notification with {desktop_notification_id=}')
@@ -927,7 +940,7 @@ class NotificationManager:
         self.icon_data_cache = IconDataCache(base_cache_dir=self.base_cache_dir)
         script_path = os.path.join(config_dir, 'notifications.py')
         self.filter_script: Callable[[NotificationCommand], bool] = lambda nc: False
-        if os.path.exists(script_path):
+        if not config_dir_files_ignored() and os.path.exists(script_path):
             import runpy
 
             try:

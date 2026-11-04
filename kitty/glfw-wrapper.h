@@ -1160,8 +1160,14 @@ typedef struct GLFWLayerShellConfig {
     } related;
 } GLFWLayerShellConfig;
 
+typedef struct GLFWTitlebarFont {
+    const char *family;  // NULL means use the default font
+    double point_size, text_scale;
+    bool bold, italic;
+} GLFWTitlebarFont;
+
 typedef struct GLFWDBUSNotificationData {
-    const char *app_name, *icon, *summary, *body, *category, **actions;
+    const char *app_name, *icon, *summary, *body, *category, *desktop_entry, **actions;
     size_t num_actions;
     int32_t timeout;
     uint8_t urgency;
@@ -2280,6 +2286,10 @@ GFW_EXTERN glfwSetClipboardLostCallback_func glfwSetClipboardLostCallback_impl;
 typedef GLFWColorScheme (*glfwGetCurrentSystemColorTheme_func)(bool);
 GFW_EXTERN glfwGetCurrentSystemColorTheme_func glfwGetCurrentSystemColorTheme_impl;
 #define glfwGetCurrentSystemColorTheme glfwGetCurrentSystemColorTheme_impl
+
+typedef GLFWTitlebarFont (*glfwGetTitlebarFont_func)(void);
+GFW_EXTERN glfwGetTitlebarFont_func glfwGetTitlebarFont_impl;
+#define glfwGetTitlebarFont glfwGetTitlebarFont_impl
 
 typedef GLFWwindowrefreshfun (*glfwSetWindowRefreshCallback_func)(GLFWwindow*, GLFWwindowrefreshfun);
 GFW_EXTERN glfwSetWindowRefreshCallback_func glfwSetWindowRefreshCallback_impl;

@@ -827,7 +827,9 @@ class Boss:
                 if swid > 0:
                     self_window = self.window_id_map.get(swid)
 
-        extra_data: dict[str, Any] = {}
+        # self_window is the window the command will act on as "self", for
+        # commands received over sockets it is specified by the client
+        extra_data: dict[str, Any] = {'self_window': self_window}
         try:
             allowed_unconditionally = (
                 self.allow_remote_control == 'y'
@@ -839,7 +841,7 @@ class Boss:
             return {'ok': False, 'error': 'Remote control disallowed by window specific password'}
         if allowed_unconditionally:
             return self._execute_remote_command(pcmd, window, peer_id, self_window)
-        q = is_cmd_allowed(pcmd, window, from_socket, extra_data)
+        q = is_cmd_allowed(pcmd, window, from_socket, extra_data, peer_id)
         if q is True:
             return self._execute_remote_command(pcmd, window, peer_id, self_window)
         if q is None:
@@ -1006,6 +1008,9 @@ class Boss:
     def peer_message_received(self, msg_bytes: bytes, peer_id: int, is_remote_control: bool) -> bytes | bool | None:
         if peer_id > 0 and msg_bytes == b'peer_death':
             self.peer_data_map.pop(peer_id, None)
+            from .remote_control import abort_active_streams_from
+
+            abort_active_streams_from(peer_id=peer_id)
             return False
         if is_remote_control:
             cmd_prefix = b'\x1bP@kitty-cmd'
@@ -2757,7 +2762,9 @@ class Boss:
                     from secrets import token_hex
 
                     p = token_hex(16)
-                    remote_control_passwords = {p: end_kitten.remote_control_password if isinstance(end_kitten.remote_control_password, str) else ''}
+                    from .remote_control import kitten_password_restrictions
+
+                    remote_control_passwords = {p: kitten_password_restrictions(end_kitten.remote_control_password)}
                     initial_data = p.encode() + b'\n'
                 remote = self.add_fd_based_remote_control(remote_control_passwords, initial_data)
                 remote_control_fd = remote.fileno()
@@ -3660,11 +3667,7 @@ class Boss:
         for tm in self.all_tab_managers:
             tm.apply_options()
         # Update colors
-        if theme_colors.has_applied_theme:
-            theme_colors.refresh()
-            if theme_colors.has_applied_theme:  # in case the theme file was deleted
-                assert theme_colors.applied_theme  # to make type check happy
-                theme_colors.apply_theme(theme_colors.applied_theme, notify_on_bg_change=False)
+        theme_colors.on_config_reload()
         for w in self.all_windows:
             if w.screen.color_profile.default_bg != bg_colors_before.get(w.id):
                 self.default_bg_changed_for(w.id)
@@ -4226,6 +4229,9 @@ class Boss:
 
     def on_system_color_scheme_change(self, appearance: ColorSchemes, is_initial_value: bool) -> None:
         theme_colors.on_system_color_scheme_change(appearance, is_initial_value)
+        for w in self.all_windows:
+            if w.session_color_schemes:
+                w.apply_session_color_scheme(appearance)
 
     @ac(
         'win',
