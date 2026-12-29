@@ -778,7 +778,9 @@ _glfwPlatformShowWindow(_GLFWwindow *window, bool move_to_active_screen UNUSED) 
 }
 
 void
-_glfwPlatformRequestWindowAttention(_GLFWwindow *window) {
+_glfwPlatformSetWindowAttention(_GLFWwindow *window, bool requested) {
+    // Wayland activation requests cannot be withdrawn.
+    if (!requested) return;
     // Without an activation token GNOME shows a "ready" notification
     gtk_window_present(GTK_WINDOW(window->gtk.window));
 }
