@@ -1037,10 +1037,9 @@ _glfwPlatformSetClipboard(GLFWClipboardType t) {
     for (size_t i = 0; i < cd->num_mime_types; i++) {
         const char *mime = cd->mime_types[i];
         GBytes *bytes = read_all_chunks(cd, mime);
-        if (strcmp(mime, "text/plain") == 0) {
-            static const char *aliases[] = {"text/plain;charset=utf-8", "UTF8_STRING", "STRING", "TEXT"};
-            for (size_t a = 0; a < arraysz(aliases); a++) g_ptr_array_add(providers, gdk_content_provider_new_for_bytes(aliases[a], bytes));
-        }
+        // GDK handles X11 text targets itself and rejects them as MIME types on Wayland.
+        if (strcmp(mime, "text/plain") == 0)
+            g_ptr_array_add(providers, gdk_content_provider_new_for_bytes("text/plain;charset=utf-8", bytes));
         g_ptr_array_add(providers, gdk_content_provider_new_for_bytes(mime, bytes));
         g_bytes_unref(bytes);
     }
