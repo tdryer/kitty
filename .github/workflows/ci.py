@@ -160,10 +160,7 @@ def install_deps() -> None:
     if is_bundle:
         install_bundle()
     else:
-        cmd = 'python3 -m pip install Pillow pygments'
-        if sys.version_info[:2] < (3, 7):
-            cmd += ' importlib-resources dataclasses'
-        run(cmd)
+        run('python3 -m pip install Pillow pygments')
         install_slang_compiler()
     install_fonts()
 
@@ -292,6 +289,25 @@ IGNORED_DEPENDENCY_CVES = [
     'CVE-2026-87910',  # tarfile extract on systems without links irrelevant
     'CVE-2026-12345',  # tempfile.TemporaryDirectory cleanup symlink attack
     'CVE-2026-103995',  # http response header parsing in stdlib, inapplicable
+    'CVE-2026-116566',  # getaddrinfo null bytes, utterly irrelevant
+    'CVE-2026-119170',  # openssl fips mode inapplicable
+    'CVE-2026-124249',  # fixed only in unreleased python
+    'CVE-2026-115559',  # fixed only in unreleased python
+    'CVE-2026-115791',  # fixed only in unreleased python
+    'CVE-2026-19552',  # fixed only in unreleased python
+    # openssl, all fixed only in unreleased versions
+    'CVE-2026-95692',
+    'CVE-2026-107496',
+    'CVE-2026-95691',
+    'CVE-2026-88823',
+    'CVE-2026-88822',
+    'CVE-2026-124709',
+    'CVE-2026-107494',
+    'CVE-2026-121482',
+    'CVE-2026-95690',
+    'CVE-2026-84786',
+    'CVE-2026-107493',
+    'CVE-2026-35190',
     # github.com/nwaples/rardecode/v2
     'CVE-2025-11579',  # rardecode is version 2.2.1, not vulnerable
 ]
